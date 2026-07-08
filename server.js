@@ -1,8 +1,12 @@
 // Import the express library
 const express = require('express');
+const cors = require('cors');
 
 // Initialize the express application
 const app = express();
+
+// Use CORS
+app.use(cors());
 
 // Define the port number
 const PORT = 5000;
