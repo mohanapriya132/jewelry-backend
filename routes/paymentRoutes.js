@@ -1,6 +1,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const razorpayInstance = require('../config/razorpay');
+const supabase = require('../config/supabase');
 
 const router = express.Router();
 
@@ -44,7 +45,7 @@ router.post('/create-order', async (req, res) => {
 });
 
 // POST /api/payment/verify
-router.post('/verify', (req, res) => {
+router.post('/verify', async (req, res) => {
   try {
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
 
@@ -62,7 +63,28 @@ router.post('/verify', (req, res) => {
 
     if (isAuthentic) {
       // Payment is verified
-      // TODO: Save payment details to the database here if required
+      try {
+        const order = await razorpayInstance.orders.fetch(razorpay_order_id);
+        
+        const { error: dbError } = await supabase
+          .from('payments')
+          .insert([
+            {
+              order_id: razorpay_order_id,
+              payment_id: razorpay_payment_id,
+              amount: order.amount,
+              status: 'successful',
+              created_at: new Date().toISOString()
+            }
+          ]);
+          
+        if (dbError) {
+          console.error('Error saving payment to Supabase:', dbError);
+        }
+      } catch (err) {
+        console.error('Error fetching order from Razorpay or inserting to DB:', err);
+      }
+
       res.status(200).json({
         success: true,
         message: 'Payment verified successfully',
