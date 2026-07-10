@@ -13,8 +13,13 @@ router.post('/create-order', async (req, res) => {
       return res.status(400).json({ success: false, message: 'Amount is required' });
     }
 
+    const amountInPaise = Math.round(Number(amount) * 100);
+
+    console.log(`[Razorpay] Original amount received: ${amount}`);
+    console.log(`[Razorpay] Final integer amount in paise sent: ${amountInPaise}`);
+
     const options = {
-      amount: amount * 100, // Razorpay amount is in paise
+      amount: amountInPaise, // Razorpay amount must be an integer in paise
       currency,
       receipt: receipt || `receipt_${Date.now()}`,
     };
